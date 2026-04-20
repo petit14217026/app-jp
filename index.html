@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APP JP - PREMIUM</title>
+    <style>
+        :root { --pago: #f44336; --apartado: #ff9800; --libre: #444; --bg: #000; --card: #121212; }
+        body { background: var(--bg); color: #fff; font-family: sans-serif; margin: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        
+        header { background: #111; padding: 15px; border-bottom: 3px solid #d32f2f; text-align: center; position: relative; }
+        h1 { color: #d32f2f; margin: 0; font-size: 1.8em; letter-spacing: 4px; font-weight: 900; text-transform: uppercase; }
+        #btn-config { position: absolute; right: 15px; top: 18px; font-size: 1.8em; cursor: pointer; color: #555; }
+
+        /* CONTADORES DINÁMICOS CON COLOR */
+        .stats-bar { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 10px; background: #080808; border-bottom: 1px solid #222; }
+        .stat-card { padding: 10px; border-radius: 10px; text-align: center; font-weight: bold; background: #111; border-top: 4px solid #333; }
+        .s-l { border-color: var(--libre); color: #888; }
+        .s-a { border-color: var(--apartado); color: var(--apartado); }
+        .s-p { border-color: var(--pago); color: var(--pago); }
+        .stat-card b { font-size: 1.4em; display: block; }
+        .stat-card small { font-size: 0.6em; text-transform: uppercase; opacity: 0.7; }
+
+        /* BUSCADOR */
+        .search-area { padding: 12px; background: #000; border-bottom: 1px solid #333; }
+        #buscador { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid #444; background: #161616; color: #fff; text-align: center; font-size: 1em; outline: none; box-sizing: border-box; }
+        #buscador:focus { border-color: #d32f2f; box-shadow: 0 0 10px rgba(211,47,47,0.3); }
+
+        /* CUADRÍCULA ESTÉTICA APP 1 (BORDES NEÓN) */
+        #contenedor-rifa { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 10px; padding: 15px; overflow-y: auto; flex-grow: 1; }
+        .celda { background: var(--card); border-radius: 12px; height: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid #222; transition: 0.2s; cursor: pointer; }
+        .celda b { font-size: 1.6em; font-weight: 900; color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+        .celda span { font-size: 0.65em; text-transform: uppercase; font-weight: bold; color: var(--apartado); text-align: center; margin-top: 4px; padding: 0 5px; width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
+        .disponible { border-bottom: 5px solid var(--libre); }
+        .apartado { border: 1.5px solid var(--apartado); box-shadow: inset 0 0 10px rgba(255,152,0,0.2); }
+        .pago { border: 1.5px solid var(--pago); box-shadow: inset 0 0 10px rgba(244,67,54,0.2); }
+
+        /* MODALES (EDICIÓN Y CONFIGURACIÓN) */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.97); display: none; align-items: center; justify-content: center; z-index: 2000; }
+        .modal-content { background: #111; padding: 25px; border-radius: 20px; width: 85%; max-width: 350px; border: 2px solid #d32f2f; box-shadow: 0 0 30px rgba(211,47,47,0.3); }
+        input, select { width: 100%; padding: 14px; margin: 10px 0; border-radius: 10px; border: 1px solid #333; background: #000; color: #fff; font-weight: bold; box-sizing: border-box; }
+        .btn-m { background: #d32f2f; color: #fff; width: 100%; padding: 16px; border: none; border-radius: 10px; font-weight: bold; text-transform: uppercase; margin-top: 10px; cursor: pointer; }
+
+        #login-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 3000; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <h1 style="font-size: 3.5em; margin-bottom: 10px;">APP JP</h1>
+        <p style="color: #666; letter-spacing: 3px; margin-bottom: 30px;">SISTEMA PREMIUM V3</p>
+        <input type="password" id="pin-input" placeholder="PIN ACCESO" style="width: 180px; text-align: center; font-size: 1.5em;">
+        <button onclick="intentarLogin()" class="btn-m" style="width: auto; padding: 15px 60px;">ENTRAR</button>
+    </div>
+
+    <!-- MODAL EDICIÓN -->
+    <div id="modal-edit" class="modal">
+        <div class="modal-content">
+            <h2 id="m-titulo" style="color: #d32f2f; text-align: center; margin-top: 0; font-size: 1.8em; font-weight: 900;"></h2>
+            <input type="text" id="m-cliente" placeholder="NOMBRE COMPLETO">
+            <input type="tel" id="m-tel" placeholder="N° WHATSAPP">
+            <input type="number" id="m-abono" placeholder="ABONO $">
+            <select id="m-estado">
+                <option value="DISPONIBLE">🟢 LIBRE</option>
+                <option value="APARTADO">🟠 APARTADO</option>
+                <option value="PAGO">🔴 PAGADO</option>
+            </select>
+            <button id="btn-guardar" class="btn-m" onclick="guardar()">💾 GUARDAR CAMBIOS</button>
+            <button id="btn-liberar" style="background: #333; color: #fff; width: 100%; padding: 10px; border-radius: 10px; margin-top: 10px; display: none; border: none; font-weight: bold;" onclick="liberar()">⚠️ LIBERAR NÚMERO</button>
+            <button onclick="cerrarModal()" style="background: none; color: #666; width: 100%; margin-top: 15px; border: none; font-weight: bold; cursor: pointer;">CERRAR</button>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIGURACIÓN (EL ENGRANAJE) -->
+    <div id="modal-config" class="modal">
+        <div class="modal-content">
+            <h2 style="color: #d32f2f; text-align: center; margin-top: 0;">GESTIÓN APP JP</h2>
+            <p style="font-size: 0.8em; color: #888; font-weight: bold; margin-bottom: 5px;">CREAR NUEVO PERFIL:</p>
+            <input type="text" id="v-nom" placeholder="NOMBRE">
+            <input type="password" id="v-pin" placeholder="PIN ASIGNADO">
+            <select id="v-rol">
+                <option value="ADMIN">ADMINISTRADOR</option>
+                <option value="VENDEDOR">VENDEDOR</option>
+            </select>
+            <button class="btn-m" onclick="crearUser()">➕ CREAR USUARIO</button>
+            <button onclick="cerrarModal()" style="background: none; color: #666; width: 100%; margin-top: 15px; border: none; font-weight: bold; cursor: pointer;">VOLVER</button>
+        </div>
+    </div>
+
+    <header>
+        <div id="btn-config" onclick="abrirConfig()" style="display: none;">⚙️</div>
+        <h1>APP JP</h1>
+        <div id="user-info" style="font-size: 0.7em; color: #666; margin-top: 5px; font-weight: bold;"></div>
+    </header>
+
+    <div class="stats-bar">
+        <div class="stat-card s-l"><small>Libres</small><b id="c-l">0</b></div>
+        <div class="stat-card s-a"><small>Apartados</small><b id="c-a">0</b></div>
+        <div class="stat-card s-p"><small>Pagos</small><b id="c-p">0</b></div>
+    </div>
+
+    <div class="search-area">
+        <input type="text" id="buscador" placeholder="🔍 BUSCAR N°, NOMBRE O ESTADO..." onkeyup="renderizar()">
+    </div>
+
+    <div id="contenedor-rifa"></div>
+
+    <script>
+        const API = "https://script.google.com/macros/s/AKfycbzpmuKEsR-4PllDbAAWCXWiDeCzOw4nh5s8wax9cvkS2rXTngQ_rcVHK7kSVMY79GmGcA/exec";
+        let user = null, rifaRaw = [], actualIdx = null;
+
+        async function intentarLogin() {
+            const pin = document.getElementById('pin-input').value;
+            const r = await fetch(`${API}?action=login&pin=${pin}`);
+            const d = await r.json();
+            if(d.success) {
+                user = d;
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('user-info').innerText = `${d.rol} | ${d.nombre}`;
+                if(d.rol === 'MASTER' || d.rol === 'ADMIN') document.getElementById('btn-config').style.display = 'block';
+                cargar();
+            } else { alert("PIN INVÁLIDO"); }
+        }
+
+        async function cargar() {
+            const c = document.getElementById('contenedor-rifa');
+            c.innerHTML = "<p style='text-align:center;width:100%;color:#d32f2f;'>CARGANDO APP JP...</p>";
+            const r = await fetch(`${API}?action=readRifa`);
+            rifaRaw = await r.json();
+            renderizar();
+        }
+
+        function renderizar() {
+            const c = document.getElementById('contenedor-rifa');
+            const b = document.getElementById('buscador').value.toUpperCase();
+            c.innerHTML = "";
+            let l = 0, a = 0, p = 0;
+
+            rifaRaw.forEach((f, i) => {
+                const num = f;
+                const est = (f || "DISPONIBLE").toUpperCase();
+                const cli = (f || "").toUpperCase();
+                const ven = f || "";
+
+                if(est === 'PAGO' || est === 'PAGADO') p++; else if(est === 'APARTADO') a++; else l++;
+
+                const cumple = num.toString().includes(b) || cli.includes(b) || est.includes(b);
+                if(cumple) {
+                    const d = document.createElement('div');
+                    d.className = `celda ${est.toLowerCase() === 'pagado' ? 'pago' : est.toLowerCase()}`;
+                    d.innerHTML = `<b>${num}</b><span>${cli}</span>`;
+                    d.onclick = () => {
+                        actualIdx = i;
+                        document.getElementById('m-titulo').innerText = `NÚMERO ${num}`;
+                        document.getElementById('m-cliente').value = cli;
+                        document.getElementById('m-tel').value = (user.rol !== 'VENDEDOR' || ven === user.nombre || ven === "") ? (f || "") : "****";
+                        document.getElementById('m-abono').value = f || "";
+                        document.getElementById('m-estado').value = est === 'PAGADO' ? 'PAGO' : est;
+                        document.getElementById('btn-liberar').style.display = (user.rol === 'MASTER' || user.rol === 'ADMIN') ? 'block' : 'none';
+                        document.getElementById('modal-edit').style.display = 'flex';
+                    };
+                    c.appendChild(d);
+                }
+            });
+            document.getElementById('c-l').innerText = l;
+            document.getElementById('c-a').innerText = a;
+            document.getElementById('c-p').innerText = p;
+        }
+
+        async function guardar() {
+            const b = document.getElementById('btn-guardar');
+            b.innerText = "⏳ GUARDANDO..."; b.disabled = true;
+            const q = `action=update&num=${rifaRaw[actualIdx]}&estado=${document.getElementById('m-estado').value}&cliente=${document.getElementById('m-cliente').value.toUpperCase()}&tel=${document.getElementById('m-tel').value}&abono=${document.getElementById('m-abono').value}&vendedor=${user.nombre}`;
+            await fetch(`${API}?${q}`);
+            cerrarModal(); cargar();
+        }
+
+        async function liberar() {
+            if(confirm("¿LIBERAR NÚMERO?")){
+                const q = `action=update&num=${rifaRaw[actualIdx]}&estado=DISPONIBLE&cliente=&tel=&abono=0&vendedor=`;
+                await fetch(`${API}?${q}`);
+                cerrarModal(); cargar();
+            }
+        }
+
+        async function crearUser() {
+            const n = document.getElementById('v-nom').value;
+            const p = document.getElementById('v-pin').value;
+            const r = document.getElementById('v-rol').value;
+            if(!n || !p) return alert("LLENE LOS CAMPOS");
+            await fetch(`${API}?action=crearUsuario&nombre=${n}&pin=${p}&rol=${r}`);
+            alert("USUARIO CREADO"); cerrarModal();
+        }
+
+        function abrirConfig() { document.getElementById('modal-config').style.display = 'flex'; }
+        function cerrarModal() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
+    </script>
+</body>
+</html>
